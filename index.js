@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const { Pool } = require('pg');
 const cors = require('cors');
 const cron = require('node-cron');
@@ -11,6 +12,7 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
 const pool = new Pool({
     user: process.env.DB_USER,
@@ -24,11 +26,11 @@ pool.connect((err, client, release) => {
     if (err) {
         return console.error('Erreur de connexion à PostgreSQL :', err.stack);
     }
-    console.log('✅ Connexion à PostgreSQL réussie !');
+    console.log('Connexion à PostgreSQL réussie !');
     release();
 });
 
-// ✅ Configuration Nodemailer
+// Configuration Nodemailer
 const transporter = nodemailer.createTransport({
     host: process.env.EMAIL_HOST,
     port: parseInt(process.env.EMAIL_PORT) || 587,
@@ -47,7 +49,7 @@ transporter.verify((error, success) => {
     }
 });
 
-// ✅ Route publique (utilisée par le front pour détecter l'API)
+// Route publique (utilisée par le front pour détecter l'API)
 app.get('/test-db', async (req, res) => {
     try {
         const result = await pool.query('SELECT NOW()');
@@ -358,7 +360,7 @@ cron.schedule('* * * * *', async () => {
 
             const messageRappel = `Rappel : La tâche "${tache.titre_tache}" (Équipement : ${equipementNom}) arrive à échéance le ${dateEcheanceStr}. Assignée à ${tache.nom_responsable}. Veuillez procéder à l'intervention et mettre à jour son statut.`;
 
-            // ✅ URL de la plateforme (configurable via .env)
+            // URL de la plateforme (configurable via .env)
             const plateformeUrl = process.env.FRONTEND_URL || 'http://localhost:5000';
 
             if (tache.responsable_email) {
@@ -511,7 +513,7 @@ cron.schedule('* * * * *', async () => {
                     });
                     console.log(`Email envoyé à ${tache.responsable_email}`);
                 } catch (emailErr) {
-                    console.error(`❌ Erreur d'envoi email à ${tache.responsable_email} :`, emailErr.message);
+                    console.error(`Erreur d'envoi email à ${tache.responsable_email} :`, emailErr.message);
                 }
             }
 
@@ -526,8 +528,8 @@ cron.schedule('* * * * *', async () => {
     }
 });
 
-// ✅ Cron léger toutes les 10 minutes : passage "En attente" → "En cours"
-cron.schedule('*/* * * * *', async () => {
+// Cron léger toutes les 10 minutes : passage "En attente" → "En cours"
+cron.schedule('* * * * *', async () => {
     try {
         await pool.query(`
             UPDATE Tache 
